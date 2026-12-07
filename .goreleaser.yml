@@ -1,0 +1,79 @@
+---
+version: 2
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: pdns-proxy
+    main: ./cmd/pdns-proxy
+    binary: pdns-proxy
+    env:
+      - CGO_ENABLED=0
+    flags:
+      - -trimpath
+    goos:
+      - linux
+      - darwin
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w
+      - -X main.version={{ .Version }}
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+dockers:
+  - dockerfile: Dockerfile
+    build_flag_templates:
+      - "--platform=linux/amd64"
+      - "--label=org.opencontainers.image.source=https://github.com/serverscom/pdns-proxy"
+      - "--label=org.opencontainers.image.version=v{{ .Version }}"
+      - "--label=org.opencontainers.image.revision={{ .FullCommit }}"
+    goos: linux
+    goarch: amd64
+    image_templates: ["{{ .Env.IMAGE_REPO }}:v{{ .Version }}-amd64"]
+    use: buildx
+    ids:
+      - pdns-proxy
+  - dockerfile: Dockerfile
+    build_flag_templates:
+      - "--platform=linux/arm64"
+      - "--label=org.opencontainers.image.source=https://github.com/serverscom/pdns-proxy"
+      - "--label=org.opencontainers.image.version=v{{ .Version }}"
+      - "--label=org.opencontainers.image.revision={{ .FullCommit }}"
+    goos: linux
+    goarch: arm64
+    image_templates: ["{{ .Env.IMAGE_REPO }}:v{{ .Version }}-arm64v8"]
+    use: buildx
+    ids:
+      - pdns-proxy
+
+docker_manifests:
+  - name_template: "{{ .Env.IMAGE_REPO }}:v{{ .Version }}"
+    image_templates:
+      - "{{ .Env.IMAGE_REPO }}:v{{ .Version }}-amd64"
+      - "{{ .Env.IMAGE_REPO }}:v{{ .Version }}-arm64v8"
+  - name_template: "{{ .Env.IMAGE_REPO }}:latest"
+    skip_push: auto
+    image_templates:
+      - "{{ .Env.IMAGE_REPO }}:v{{ .Version }}-amd64"
+      - "{{ .Env.IMAGE_REPO }}:v{{ .Version }}-arm64v8"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+
+# Published by the chart-release job once the image passed the kind test.
+release:
+  draft: true

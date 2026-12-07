@@ -1,0 +1,31 @@
+---
+name: helm-chart-test
+
+on:
+  pull_request:
+    paths:
+      - charts/pdns-proxy/**
+      - scripts/helm-render.sh
+      - .github/workflows/helm-chart-test.yml
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+
+      - name: Lint Helm Chart
+        run: helm lint ./charts/pdns-proxy
+
+      - name: Template Helm Chart
+        run: |
+          helm template pdns-proxy ./charts/pdns-proxy > /dev/null
+          helm template pdns-proxy ./charts/pdns-proxy \
+            --set tls.enabled=true --set tls.secretName=pdns-proxy-tls \
+            --set ingress.enabled=true \
+            --set podDisruptionBudget.enabled=true \
+            --set 'config.nameservers={ns1.example.net,ns2.example.net}' > /dev/null

@@ -1,0 +1,104 @@
+# The proxy is stateless and holds no credentials: every client sends its own
+# Servers.com API token in the X-API-Key header.
+
+replicaCount: 1
+# More replicas are safe: each PATCH diffs against fresh records. Concurrent
+# changes to the same zone are serialized only within one replica.
+
+image:
+  repository: ghcr.io/serverscom/pdns-proxy
+  # Defaults to the chart appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+config:
+  # Servers.com API endpoint.
+  apiURL: https://api.servers.com/v1
+  # The PowerDNS {server_id} clients use.
+  serverID: localhost
+  # Record names sent to Servers.com: relative or fqdn.
+  recordNameFormat: relative
+  # SOA email of zones created through the proxy; {zone} is replaced.
+  defaultEmail: "hostmaster@{zone}"
+  # TTL of created zones; 0 leaves it to Servers.com.
+  defaultTTL: 0
+  # Zone name to domain ID cache; "0s" disables it.
+  zoneCacheTTL: 1m
+  # Add SOA/NS rrsets when Servers.com returns none.
+  synthesizeApex: true
+  # Name servers used when delegation data is unavailable.
+  nameservers: []
+  # Time budget for the Servers.com calls of one request.
+  requestTimeout: 60s
+  # Attempts on 429/502/503/504.
+  retries: 3
+  verbose: false
+
+# Extra environment variables for the container.
+extraEnv: []
+
+# Serve HTTPS from the pod with a kubernetes.io/tls secret. The API key is
+# sent in a header: use this or a TLS-terminating ingress outside the cluster.
+tls:
+  enabled: false
+  secretName: ""
+
+service:
+  type: ClusterIP
+  port: 8081
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: pdns-proxy.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+  #  - secretName: pdns-proxy-tls
+  #    hosts:
+  #      - pdns-proxy.example.com
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []

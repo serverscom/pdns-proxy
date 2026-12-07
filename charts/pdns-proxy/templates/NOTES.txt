@@ -1,0 +1,10 @@
+pdns-proxy serves the PowerDNS API at:
+
+  {{ if .Values.tls.enabled }}https{{ else }}http{{ end }}://{{ include "pdns-proxy.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
+
+Clients authenticate with their Servers.com API token as the PowerDNS API key
+(X-API-Key header). For example, external-dns:
+
+  --provider=pdns
+  --pdns-server={{ if .Values.tls.enabled }}https{{ else }}http{{ end }}://{{ include "pdns-proxy.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}
+  --pdns-api-key=<Servers.com API token>

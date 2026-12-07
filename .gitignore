@@ -1,0 +1,5 @@
+/bin/
+/dist/
+*.out
+/pdns-proxy-deploy.yaml
+/pdns-proxy-*.tgz

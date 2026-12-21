@@ -5,7 +5,7 @@
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
-CHART="$ROOT/charts/pdns-proxy"
+CHART="${1:-$ROOT/charts/pdns-proxy}"
 OUTPUT="${ROOT}/pdns-proxy-deploy.yaml"
 NAMESPACE="${NAMESPACE:-pdns-proxy}"
 

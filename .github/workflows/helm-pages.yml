@@ -1,0 +1,68 @@
+name: Refresh Helm repository
+
+on:
+  # Deploy from main, the branch allowed by the github-pages environment.
+  workflow_run:
+    workflows: [goreleaser]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: helm-pages
+  cancel-in-progress: false
+
+jobs:
+  index:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         startsWith(github.event.workflow_run.head_branch, 'v')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.17.3
+      - name: Index released charts
+        id: repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUIRED_TAG: ${{ github.event.workflow_run.head_branch || '' }}
+        run: |
+          # The release list can lag behind publication. Use a fresh directory on each attempt.
+          for delay in 0 5 15 30; do
+            sleep "$delay"
+            out="$RUNNER_TEMP/helm-pages-$delay"
+            if bash scripts/helm-pages.sh "$out" "$REQUIRED_TAG"; then
+              echo "path=$out" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          exit 1
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: ${{ steps.repository.outputs.path }}
+
+  deploy:
+    needs: index
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

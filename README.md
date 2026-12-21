@@ -20,7 +20,9 @@ instance can therefore serve any number of accounts, and Servers.com decides wha
 ### Helm
 
 ```sh
-helm install pdns-proxy oci://ghcr.io/serverscom/charts/pdns-proxy \
+helm repo add pdns-proxy https://serverscom.github.io/pdns-proxy/
+helm repo update pdns-proxy
+helm install pdns-proxy pdns-proxy/pdns-proxy \
   --namespace pdns-proxy --create-namespace
 ```
 
@@ -164,14 +166,19 @@ internal/proxy            handlers, zone rendering, PATCH planner and executor
 
 ### Releases
 
-Pushing a `v*` tag runs [`.github/workflows/goreleaser.yml`](.github/workflows/goreleaser.yml):
+Push a stable tag such as `v1.2.3` to run [GoReleaser](.github/workflows/goreleaser.yml).
 
 1. **goreleaser** builds binaries for linux/darwin (amd64, arm64) and pushes the multi-arch image
    `ghcr.io/serverscom/pdns-proxy:vX.Y.Z` (and `:latest`). The GitHub release is created as a draft.
 2. **kind-test** installs the chart with that image in a kind cluster and checks that the PowerDNS API answers.
-3. **chart-release** pins the chart to `version: X.Y.Z` / `appVersion: vX.Y.Z` and pushes it to
-   `oci://ghcr.io/serverscom/charts/pdns-proxy`. It then attaches the chart and the rendered
-   `pdns-proxy-deploy.yaml` to the release and publishes it.
+3. **chart-release** packages the chart with `version: X.Y.Z` and `appVersion: vX.Y.Z`, attaches
+   `pdns-proxy-X.Y.Z.tgz` and `pdns-proxy-deploy.yaml` to the draft, then publishes the release.
+4. [Refresh Helm repository](.github/workflows/helm-pages.yml) runs on `main` after a successful release.
+   It copies the original chart archives from all stable releases, builds `index.yaml` and deploys
+   the [Helm repository](https://serverscom.github.io/pdns-proxy/) to GitHub Pages.
+
+Retry a failed release while it is still a draft. To rebuild Pages after publication, run
+**Refresh Helm repository** manually on `main`. Use a new tag for changes to a published version.
 
 Pull requests run the Go tests and `goreleaser check`; chart changes also run `helm lint` and `helm template`.
 In the repository, `charts/pdns-proxy/Chart.yaml` stays at `0.0.0`: the version comes from the tag.

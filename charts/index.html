@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pdns-proxy · Helm repository</title>
+<style>
+  :root { color-scheme: light; font: 16px/1.6 system-ui, sans-serif; color: #172f49 }
+  body { max-width: 760px; margin: auto; padding: 0 24px }
+  header, footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 24px 0 }
+  header { border-bottom: 1px solid #dce4ec }
+  footer { border-top: 1px solid #dce4ec }
+  a { color: #125cc0; text-underline-offset: .2em }
+  h1 { margin: 40px 0 4px; font-size: clamp(32px, 6vw, 48px); letter-spacing: -.04em; line-height: 1.15 }
+  p { color: #445b71 }
+  pre { background: #102942; color: #d6f7ff; padding: 22px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.85 ui-monospace, monospace }
+  main { margin-bottom: 36px }
+</style>
+<header>
+  <strong>Servers.com / pdns-proxy</strong>
+  <a href="https://github.com/serverscom/pdns-proxy">View on GitHub</a>
+</header>
+<main>
+  <h1>pdns-proxy Helm chart</h1>
+  <p>Run a PowerDNS-compatible API for Servers.com DNS in Kubernetes.</p>
+  <pre><code>helm repo add pdns-proxy https://serverscom.github.io/pdns-proxy/
+helm repo update pdns-proxy
+helm install pdns-proxy pdns-proxy/pdns-proxy \
+  --namespace pdns-proxy --create-namespace</code></pre>
+  <p>Use your Servers.com API token as the PowerDNS API key in the client.
+  The chart requires no credentials. See <a href="https://github.com/serverscom/pdns-proxy/blob/main/charts/pdns-proxy/values.yaml">chart values</a> for TLS and ingress settings.</p>
+</main>
+<footer>
+  <a href="index.yaml">Helm index (YAML)</a>
+  <a href="https://github.com/serverscom/pdns-proxy/releases">All releases</a>
+</footer>
+</html>

@@ -77,3 +77,5 @@ changelog:
 # Published by the chart-release job once the image passed the kind test.
 release:
   draft: true
+  use_existing_draft: true
+  replace_existing_artifacts: true

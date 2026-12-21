@@ -86,12 +86,15 @@ jobs:
           OWNER=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')
           echo "IMAGE_REPO=ghcr.io/${OWNER}/pdns-proxy" >> "$GITHUB_ENV"
 
+      - name: Pull the released image on the kind node
+        run: |
+          # Let the node select its platform from the multi-architecture image.
+          docker exec pdns-proxy-control-plane crictl pull "${IMAGE_REPO}:${GITHUB_REF_NAME}"
+
       - name: Install chart with the released image
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          docker pull "${IMAGE_REPO}:${TAG}"
-          kind load docker-image --name pdns-proxy "${IMAGE_REPO}:${TAG}"
           helm install pdns-proxy ./charts/pdns-proxy \
             --namespace pdns-proxy --create-namespace \
             --set-string image.repository="${IMAGE_REPO}" \

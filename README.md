@@ -26,6 +26,13 @@ helm install pdns-proxy pdns-proxy/pdns-proxy \
   --namespace pdns-proxy --create-namespace
 ```
 
+Or install the same chart from the OCI registry, without adding a repository:
+
+```sh
+helm install pdns-proxy oci://ghcr.io/serverscom/charts/pdns-proxy \
+  --namespace pdns-proxy --create-namespace
+```
+
 The chart needs no credentials. See [`charts/pdns-proxy/values.yaml`](charts/pdns-proxy/values.yaml)
 for the settings: `config.*` maps to the flags below, plus TLS, ingress and PDB options.
 
@@ -171,8 +178,9 @@ Push a stable tag such as `v1.2.3` to run [GoReleaser](.github/workflows/gorelea
 1. **goreleaser** builds binaries for linux/darwin (amd64, arm64) and pushes the multi-arch image
    `ghcr.io/serverscom/pdns-proxy:vX.Y.Z` (and `:latest`). The GitHub release is created as a draft.
 2. **kind-test** installs the chart with that image in a kind cluster and checks that the PowerDNS API answers.
-3. **chart-release** packages the chart with `version: X.Y.Z` and `appVersion: vX.Y.Z`, attaches
-   `pdns-proxy-X.Y.Z.tgz` and `pdns-proxy-deploy.yaml` to the draft, then publishes the release.
+3. **chart-release** packages the chart with `version: X.Y.Z` and `appVersion: vX.Y.Z`, pushes it to
+   `oci://ghcr.io/serverscom/charts/pdns-proxy`, attaches `pdns-proxy-X.Y.Z.tgz` and
+   `pdns-proxy-deploy.yaml` to the draft, then publishes the release.
 4. [Refresh Helm repository](.github/workflows/helm-pages.yml) runs on `main` after a successful release.
    It copies the original chart archives from all stable releases, builds `index.yaml` and deploys
    the [Helm repository](https://serverscom.github.io/pdns-proxy/) to GitHub Pages.
